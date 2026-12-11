@@ -1,50 +1,48 @@
 import numpy as np
-
 import pymc as pm
-
 from pytensor import tensor as pt
 from pytensor.graph import vectorize_graph
 
-from utils import interp, interp1d
-
+from common import (
+    base,
+    calc_HPA,
+    chol,
+    chol_solar,
+    data,
+    idx_D,
+    idx_F,
+    idx_GL,
+    idx_I,
+    idx_NH,
+    idx_SH,
+    knots,
+    knots_solar,
+    n_coeffs,
+    n_ref,
+    prior_mean,
+    prod_Be10,
+    prod_C14,
+    radData,
+    ref_solar,
+    ref_solar_years,
+    z_at,
+)
+from common import (
+    ref_coeffs as _ref_coeffs,
+)
 from parameters import (
     gamma_0,
-    tDir,
-    tInt,
     # alpha_nu,
     # beta_nu,
     mu_solar,
     sigma_solar,
+    tDir,
+    tInt,
     # tau_solar,
     # tau_solar_fast,
     use_11year_cycle,
 )
-
-from common import (
-    knots,
-    n_coeffs,
-    n_ref,
-    ref_coeffs as _ref_coeffs,
-    prior_mean,
-    chol,
-    z_at,
-    base,
-    data,
-    idx_D,
-    idx_I,
-    idx_F,
-    knots_solar,
-    ref_solar_years,
-    ref_solar,
-    chol_solar,
-    radData,
-    idx_GL,
-    idx_NH,
-    idx_SH,
-    prod_Be10,
-    calc_HPA,
-    prod_C14,
-)
+from utils import interp, interp1d
 
 ref_coeffs = pt.as_tensor(_ref_coeffs)
 base_tensor = pt.as_tensor(base.transpose(1, 0, 2))
@@ -211,11 +209,11 @@ with pm.Model() as mcModel:
     )
 
     # transform to correlated bimodal via inverse cdf
-    kappa = pm.Beta(
-        'kappa',
-        alpha=1.,
-        beta=7.,
-    )
+    # kappa = pm.Beta(
+    #     'kappa',
+    #     alpha=1.,
+    #     beta=7.,
+    # )
     tL_cent = pm.HalfNormal(
         'tL_cent',
         sigma=1.,
@@ -223,52 +221,52 @@ with pm.Model() as mcModel:
     tL = 200 * tL_cent
     tR = pm.TruncatedNormal(
         'tR',
-        mu=1000.,
-        sigma=200.,
+        mu=800.,
+        sigma=150.,
         lower=0.,
     )
 
-    alpha = np.array(
-        [
-            0.25, 2.5,
-        ]
-    )
-    beta = np.array(
-        [
-            0.25, 10.,
-        ]
-    )
+    # alpha = np.array(
+    #     [
+    #         0.25, 2.5,
+    #     ]
+    # )
+    # beta = np.array(
+    #     [
+    #         0.25, 10.,
+    #     ]
+    # )
 
-    cdf = pt.as_tensor(np.linspace(0, 1, 2001))
+    # cdf = pt.as_tensor(np.linspace(0, 1, 2001))
 
-    inverse_approx = (
-        tL + tR * (
-            (1 - kappa) * pt.exp(
-                pm.logcdf(
-                    pm.Beta.dist(
-                        alpha=alpha[0],
-                        beta=beta[0],
-                    ),
-                    cdf,
-                )
-            )
-            + kappa * pt.exp(
-                pm.logcdf(
-                    pm.Beta.dist(
-                        alpha=alpha[1],
-                        beta=beta[1],
-                    ),
-                    cdf,
-                )
-            )
-        )
-    )
+    # inverse_approx = (
+    #     tL + tR * (
+    #         (1 - kappa) * pt.exp(
+    #             pm.logcdf(
+    #                 pm.Beta.dist(
+    #                     alpha=alpha[0],
+    #                     beta=beta[0],
+    #                 ),
+    #                 cdf,
+    #             )
+    #         )
+    #         + kappa * pt.exp(
+    #             pm.logcdf(
+    #                 pm.Beta.dist(
+    #                     alpha=alpha[1],
+    #                     beta=beta[1],
+    #                 ),
+    #                 cdf,
+    #             )
+    #         )
+    #     )
+    # )
 
-    sm_bimod = interp1d(
-        sm_at_uniform,
-        cdf,
-        inverse_approx,
-    )
+    # sm_bimod = interp1d(
+    #     sm_at_uniform,
+    #     cdf,
+    #     inverse_approx,
+    # )
     # penalize smaller than zero
     # zero_bound = pm.math.sum(
     #     pm.math.log(
@@ -279,9 +277,10 @@ with pm.Model() as mcModel:
     # )
     # pm.Potential('zero_bound', zero_bound)
 
+    sm_transformed = tL + tR * sm_at_uniform
     sm_at_knots = pm.Deterministic(
         'sm_at_knots',
-        sm_bimod,
+        sm_transformed,
     )
 
     sm_at_ref = interp1d(
@@ -381,19 +380,18 @@ with pm.Model() as mcModel:
 
     # Model 11-year cycle as redidual, using annual data
     if use_11year_cycle:
-        from parameters import (
-            tau_fast_period,
-            tai_fast_correlation_time,
-        )
-        from common import (
-            knots_solar_fine,
-            ref_solar_years_fine,
-            annual_C14_data,
-            ref_solar_fine,
-        )
         # from brehm_data import brehm_data as annual_C14_data
         from annual_be10_data import annual_Be10_data
-
+        from common import (
+            annual_C14_data,
+            knots_solar_fine,
+            ref_solar_fine,
+            ref_solar_years_fine,
+        )
+        from parameters import (
+            tai_fast_correlation_time,
+            tau_fast_period,
+        )
         from periodic_component import SolarPeriodicComponent
         solar_11 = SolarPeriodicComponent(
             knots_solar_fine,
@@ -520,8 +518,8 @@ with pm.Model() as mcModel:
         # )
 
 if __name__ == '__main__':
-    from pymc.sampling import jax as pmj
     from numpyro.infer.initialization import init_to_mean
+    from pymc.sampling import jax as pmj
 
     from parameters import mcmc_params, prefix
 
