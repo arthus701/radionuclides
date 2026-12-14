@@ -418,14 +418,14 @@ with pm.Model() as mcModel:
         'dm_penalty',
         # nu=1 + nus[5],
         mu=corr_dm_sol,
-        sigma=.1,
+        sigma=.5,
         observed=[0.],
     )
     penalize_g20 = pm.Normal(
         'g20_penalty',
         # nu=1 + nus[5],
         mu=corr_g20_sol,
-        sigma=.1,
+        sigma=.5,
         observed=[0.],
     )
 
