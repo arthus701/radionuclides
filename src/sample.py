@@ -209,11 +209,11 @@ with pm.Model() as mcModel:
     )
 
     # transform to correlated bimodal via inverse cdf
-    # kappa = pm.Beta(
-    #     'kappa',
-    #     alpha=1.,
-    #     beta=7.,
-    # )
+    kappa = pm.Beta(
+        'kappa',
+        alpha=1.,
+        beta=7.,
+    )
     tL_cent = pm.HalfNormal(
         'tL_cent',
         sigma=1.,
@@ -226,47 +226,47 @@ with pm.Model() as mcModel:
         lower=0.,
     )
 
-    # alpha = np.array(
-    #     [
-    #         0.25, 2.5,
-    #     ]
-    # )
-    # beta = np.array(
-    #     [
-    #         0.25, 10.,
-    #     ]
-    # )
+    alpha = np.array(
+        [
+            0.25, 2.5,
+        ]
+    )
+    beta = np.array(
+        [
+            0.25, 10.,
+        ]
+    )
 
-    # cdf = pt.as_tensor(np.linspace(0, 1, 2001))
+    cdf = pt.as_tensor(np.linspace(0, 1, 2001))
 
-    # inverse_approx = (
-    #     tL + tR * (
-    #         (1 - kappa) * pt.exp(
-    #             pm.logcdf(
-    #                 pm.Beta.dist(
-    #                     alpha=alpha[0],
-    #                     beta=beta[0],
-    #                 ),
-    #                 cdf,
-    #             )
-    #         )
-    #         + kappa * pt.exp(
-    #             pm.logcdf(
-    #                 pm.Beta.dist(
-    #                     alpha=alpha[1],
-    #                     beta=beta[1],
-    #                 ),
-    #                 cdf,
-    #             )
-    #         )
-    #     )
-    # )
+    inverse_approx = (
+        tL + tR * (
+            (1 - kappa) * pt.exp(
+                pm.logcdf(
+                    pm.Beta.dist(
+                        alpha=alpha[0],
+                        beta=beta[0],
+                    ),
+                    cdf,
+                )
+            )
+            + kappa * pt.exp(
+                pm.logcdf(
+                    pm.Beta.dist(
+                        alpha=alpha[1],
+                        beta=beta[1],
+                    ),
+                    cdf,
+                )
+            )
+        )
+    )
 
-    # sm_bimod = interp1d(
-    #     sm_at_uniform,
-    #     cdf,
-    #     inverse_approx,
-    # )
+    sm_transformed = interp1d(
+        sm_at_uniform,
+        cdf,
+        inverse_approx,
+    )
     # penalize smaller than zero
     # zero_bound = pm.math.sum(
     #     pm.math.log(
@@ -277,7 +277,7 @@ with pm.Model() as mcModel:
     # )
     # pm.Potential('zero_bound', zero_bound)
 
-    sm_transformed = tL + tR * sm_at_uniform
+    # sm_transformed = tL + tR * sm_at_uniform
     sm_at_knots = pm.Deterministic(
         'sm_at_knots',
         sm_transformed,
@@ -418,14 +418,14 @@ with pm.Model() as mcModel:
         'dm_penalty',
         # nu=1 + nus[5],
         mu=corr_dm_sol,
-        sigma=.5,
+        sigma=.25,
         observed=[0.],
     )
     penalize_g20 = pm.Normal(
         'g20_penalty',
         # nu=1 + nus[5],
         mu=corr_g20_sol,
-        sigma=.5,
+        sigma=.25,
         observed=[0.],
     )
 
