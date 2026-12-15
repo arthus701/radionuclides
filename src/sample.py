@@ -340,13 +340,13 @@ with pm.Model() as mcModel:
             - radData.loc[idx_NH, 'Be10_NH'].values
         ) / radData.loc[idx_NH, 'dBe10_NH'].values,
     )
-    be10_nh_obs = pm.Normal(
-        'Be10_NH',
-        # nu=1 + nus[3],
-        mu=rNH,
-        sigma=1.,
-        observed=np.zeros(len(idx_NH)),
-    )
+    # be10_nh_obs = pm.Normal(
+    #     'Be10_NH',
+    #     # nu=1 + nus[3],
+    #     mu=rNH,
+    #     sigma=1.,
+    #     observed=np.zeros(len(idx_NH)),
+    # )
 
     rSH = pm.Deterministic(
         'rSH',
@@ -355,13 +355,13 @@ with pm.Model() as mcModel:
             - radData.loc[idx_SH, 'Be10_SH'].values
         ) / radData.loc[idx_SH, 'dBe10_SH'].values,
     )
-    be10_sh_obs = pm.Normal(
-        'Be10_SH',
-        # nu=1 + nus[4],
-        mu=rSH,
-        sigma=1.,
-        observed=np.zeros(len(idx_SH)),
-    )
+    # be10_sh_obs = pm.Normal(
+    #     'Be10_SH',
+    #     # nu=1 + nus[4],
+    #     mu=rSH,
+    #     sigma=1.,
+    #     observed=np.zeros(len(idx_SH)),
+    # )
 
     rC14 = pm.Deterministic(
         'rC14',
