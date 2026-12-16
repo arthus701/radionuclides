@@ -198,6 +198,24 @@ with pm.Model() as mcModel:
     # uniform correlated samples via cdf (normal w. prior mean and prior var)
     sm_at -= mu_solar
     sm_at /= sigma_solar
+
+    # Remove projection of sm onto dm
+    gs_sm = interp(
+        knots_solar,
+        knots,
+        gs_at_knots[:4].T,
+    )
+    dm_sm = fac * pt.sqrt(
+        pt.sum(
+            pt.square(gs_sm[:, :3]),
+            axis=1,
+        ),
+    )
+
+    # rm_dm = running_mean(dm_sm, 500)
+    M = (dm_sm - pt.mean(dm_sm)) / pt.std(dm_sm)
+    sm_at -= pt.dot(M, sm_at) / pt.dot(M, M) * M
+
     sm_at_uniform = pt.exp(
         pm.logcdf(
             pm.Normal.dist(
@@ -340,13 +358,13 @@ with pm.Model() as mcModel:
             - radData.loc[idx_NH, 'Be10_NH'].values
         ) / radData.loc[idx_NH, 'dBe10_NH'].values,
     )
-    # be10_nh_obs = pm.Normal(
-    #     'Be10_NH',
-    #     # nu=1 + nus[3],
-    #     mu=rNH,
-    #     sigma=1.,
-    #     observed=np.zeros(len(idx_NH)),
-    # )
+    be10_nh_obs = pm.Normal(
+        'Be10_NH',
+        # nu=1 + nus[3],
+        mu=rNH,
+        sigma=1.,
+        observed=np.zeros(len(idx_NH)),
+    )
 
     rSH = pm.Deterministic(
         'rSH',
@@ -355,13 +373,13 @@ with pm.Model() as mcModel:
             - radData.loc[idx_SH, 'Be10_SH'].values
         ) / radData.loc[idx_SH, 'dBe10_SH'].values,
     )
-    # be10_sh_obs = pm.Normal(
-    #     'Be10_SH',
-    #     # nu=1 + nus[4],
-    #     mu=rSH,
-    #     sigma=1.,
-    #     observed=np.zeros(len(idx_SH)),
-    # )
+    be10_sh_obs = pm.Normal(
+        'Be10_SH',
+        # nu=1 + nus[4],
+        mu=rSH,
+        sigma=1.,
+        observed=np.zeros(len(idx_SH)),
+    )
 
     rC14 = pm.Deterministic(
         'rC14',
@@ -379,55 +397,55 @@ with pm.Model() as mcModel:
     )
 
     # Penalize correlation between solar modulation and magnetic field
-    def running_mean(x, N):
-        cumsum = pt.cumsum(pt.concatenate([[0.], x]))
-        return (cumsum[N:] - cumsum[:-N]) / float(N)
+    # def running_mean(x, N):
+    #     cumsum = pt.cumsum(pt.concatenate([[0.], x]))
+    #     return (cumsum[N:] - cumsum[:-N]) / float(N)
 
-    def pearson_corr(x, y):
-        x_cent = x - pt.mean(x)
-        y_cent = y - pt.mean(y)
-        cov = pt.mean(x_cent * y_cent)
-        return cov / (pt.std(x) * pt.std(y))
+    # def pearson_corr(x, y):
+    #     x_cent = x - pt.mean(x)
+    #     y_cent = y - pt.mean(y)
+    #     cov = pt.mean(x_cent * y_cent)
+    #     return cov / (pt.std(x) * pt.std(y))
 
-    gs_sm = interp(
-        knots_solar,
-        knots,
-        gs_at_knots[:4].T,
-    )
-    dm_sm = fac * pt.sqrt(
-        pt.sum(
-            pt.square(gs_sm[:, :3]),
-            axis=1,
-        ),
-    )
+    # gs_sm = interp(
+    #     knots_solar,
+    #     knots,
+    #     gs_at_knots[:4].T,
+    # )
+    # dm_sm = fac * pt.sqrt(
+    #     pt.sum(
+    #         pt.square(gs_sm[:, :3]),
+    #         axis=1,
+    #     ),
+    # )
 
-    rm_dm = running_mean(dm_sm, 500)
-    rm_g20 = running_mean(gs_sm[:, 3], 500)
-    rm_sol = running_mean(sm_at_knots, 500)
+    # rm_dm = running_mean(dm_sm, 500)
+    # rm_g20 = running_mean(gs_sm[:, 3], 500)
+    # rm_sol = running_mean(sm_at_knots, 500)
 
-    corr_dm_sol = pm.Deterministic(
-        'corr_dm_sol',
-        pearson_corr(rm_dm, rm_sol),
-    )
-    corr_g20_sol = pm.Deterministic(
-        'corr_g20_sol',
-        pearson_corr(rm_g20, rm_sol),
-    )
+    # corr_dm_sol = pm.Deterministic(
+    #     'corr_dm_sol',
+    #     pearson_corr(rm_dm, rm_sol),
+    # )
+    # corr_g20_sol = pm.Deterministic(
+    #     'corr_g20_sol',
+    #     pearson_corr(rm_g20, rm_sol),
+    # )
 
-    penalize_dm = pm.Normal(
-        'dm_penalty',
-        # nu=1 + nus[5],
-        mu=corr_dm_sol,
-        sigma=.25,
-        observed=[0.],
-    )
-    penalize_g20 = pm.Normal(
-        'g20_penalty',
-        # nu=1 + nus[5],
-        mu=corr_g20_sol,
-        sigma=.25,
-        observed=[0.],
-    )
+    # penalize_dm = pm.Normal(
+    #     'dm_penalty',
+    #     # nu=1 + nus[5],
+    #     mu=corr_dm_sol,
+    #     sigma=.5,
+    #     observed=[0.],
+    # )
+    # penalize_g20 = pm.Normal(
+    #     'g20_penalty',
+    #     # nu=1 + nus[5],
+    #     mu=corr_g20_sol,
+    #     sigma=.5,
+    #     observed=[0.],
+    # )
 
     # Model 11-year cycle as redidual, using annual data
     if use_11year_cycle:
