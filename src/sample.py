@@ -199,23 +199,6 @@ with pm.Model() as mcModel:
     sm_at -= mu_solar
     sm_at /= sigma_solar
 
-    # Remove projection of sm onto dm
-    gs_sm = interp(
-        knots_solar,
-        knots,
-        gs_at_knots[:4].T,
-    )
-    dm_sm = fac * pt.sqrt(
-        pt.sum(
-            pt.square(gs_sm[:, :3]),
-            axis=1,
-        ),
-    )
-
-    # rm_dm = running_mean(dm_sm, 500)
-    M = (dm_sm - pt.mean(dm_sm)) / pt.std(dm_sm)
-    sm_at -= pt.dot(M, sm_at) / pt.dot(M, M) * M
-
     sm_at_uniform = pt.exp(
         pm.logcdf(
             pm.Normal.dist(
@@ -296,6 +279,25 @@ with pm.Model() as mcModel:
     # pm.Potential('zero_bound', zero_bound)
 
     # sm_transformed = tL + tR * sm_at_uniform
+
+
+    # Remove projection of sm onto dm
+    gs_sm = interp(
+        knots_solar,
+        knots,
+        gs_at_knots[:4].T,
+    )
+    dm_sm = fac * pt.sqrt(
+        pt.sum(
+            pt.square(gs_sm[:, :3]),
+            axis=1,
+        ),
+    )
+
+    # rm_dm = running_mean(dm_sm, 500)
+    M = (dm_sm - pt.mean(dm_sm)) / pt.std(dm_sm)
+    sm_transformed -= pt.dot(M, sm_transformed) / pt.dot(M, M) * M
+
     sm_at_knots = pm.Deterministic(
         'sm_at_knots',
         sm_transformed,
